@@ -12,7 +12,7 @@ Zero-dependency **Model Context Protocol (MCP)** stdio server for **[Cumpute](ht
   "mcpServers": {
     "cumpute": {
       "command": "npx",
-      "args": ["-y", "cumpute-mcp"],
+      "args": ["-y", "github:cumpute-coder/cumpute-mcp"],
       "env": {
         "CUMPUTE_API_KEY": "h3_live_YOUR_KEY"
       }
@@ -21,15 +21,24 @@ Zero-dependency **Model Context Protocol (MCP)** stdio server for **[Cumpute](ht
 }
 ```
 
+### Run via Docker (optional)
+
+```bash
+docker build -t cumpute-mcp .
+docker run -i --rm -e CUMPUTE_API_KEY="h3_live_YOUR_KEY" cumpute-mcp
+```
+
 ## Available MCP Tools
 
-| Tool | Description |
-| :--- | :--- |
-| `cumpute_generate_video` | Generate 736p HD unfiltered video + native synced audio (`text2va`, `ref2va` 1–3 refs, `fl2va` first/last frame; `3/5/7/10s`), poll, save MP4, and optionally shred remote copy |
-| `cumpute_quote` | Free exact price quote before submitting |
-| `cumpute_get_job` | Check job status & download URLs |
-| `cumpute_shred_job` | Hard-shred remote job copy immediately |
-| `cumpute_list_presets` | Browse public remixable video presets |
+| Tool | Auth | Description |
+| :--- | :--- | :--- |
+| `cumpute_generate_video` | API key | Generate 736p HD unfiltered video + native synced audio (`text2va`, `ref2va` 1–3 refs, `fl2va` first/last frame; `3/5/7/10s`), poll, save MP4, and optionally shred remote copy |
+| `cumpute_quote` | None | Free exact `usdMicro` price quote before submitting |
+| `cumpute_get_balance` | API key | Check available credit balance (`usdMicro`), remaining free 3s Telegram trial clips, and API key spend limit |
+| `cumpute_list_jobs` | API key | List recent video jobs with status filter, prompt search, and cursor pagination |
+| `cumpute_get_job` | API key | Check status, error details, and output download URLs for a `jobId` |
+| `cumpute_shred_job` | API key | Permanently hard-shred remote job media copy and scrub metadata |
+| `cumpute_list_presets` | None | Browse public remixable video presets and prompt examples |
 
 ## License
 

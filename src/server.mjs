@@ -4,7 +4,7 @@ import { createInterface } from 'node:readline';
 
 export const SERVER_INFO = {
   name: 'cumpute-mcp',
-  version: '1.0.0',
+  version: '1.1.0',
 };
 
 const DEFAULT_API_BASE = 'https://cumpute.xyz';
@@ -33,88 +33,234 @@ export function resolveImageInput(role, value) {
 export const TOOLS = [
   {
     name: 'cumpute_quote',
+    title: 'Quote Video Price',
     description:
-      'Get an exact free USD_MICRO price quote from Cumpute before generating a 736p HD video with native synced audio ($0.04/s retail, $0.0267/s bulk).',
-    inputSchema: {
-      type: 'object',
-      properties: {
-        duration: { type: 'integer', enum: [3, 5, 7, 10], default: 3 },
-        mode: { type: 'string', enum: ['text2va', 'ref2va', 'fl2va'], default: 'text2va' },
-      },
+      'Get an exact, free USD_MICRO price quote from Cumpute before submitting a 736p HD video with native synchronized audio ($0.04/s retail, down to $0.0267/s with bulk packs; 1 USD = 1,000,000 usdMicro). Read-only with no side effects and requires no API key.',
+    annotations: {
+      title: 'Quote Video Price',
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: true,
     },
-  },
-  {
-    name: 'cumpute_generate_video',
-    description:
-      'Generate an unfiltered 736p HD AI video with native synchronized audio via Cumpute (H3 Turbo Spicy, $0.04/s retail / $0.0267/s bulk; 6 free 3s clips with Telegram API key). Supports text2va (T2V), ref2va (1-3 refs), and fl2va (first/last frame).',
     inputSchema: {
       type: 'object',
-      required: ['prompt'],
       properties: {
-        prompt: { type: 'string', description: 'Video and native synced audio prompt (max 12,000 chars).' },
+        duration: {
+          type: 'integer',
+          enum: [3, 5, 7, 10],
+          default: 3,
+          description: 'Clip length in seconds (3, 5, 7, or 10). Free Telegram trial clips apply to 3s videos.',
+        },
         mode: {
           type: 'string',
           enum: ['text2va', 'ref2va', 'fl2va'],
           default: 'text2va',
-          description: 'text2va (T2V), ref2va (I2V & 1-3 ref consistency), or fl2va (first/last-frame transition).',
+          description:
+            'Video generation mode to quote: text2va (text-to-video), ref2va (1-3 reference images), or fl2va (first/last keyframe transition).',
         },
-        duration: { type: 'integer', enum: [3, 5, 7, 10], default: 3 },
-        orientation: { type: 'string', enum: ['portrait', 'landscape'], default: 'portrait' },
+      },
+    },
+  },
+  {
+    name: 'cumpute_get_balance',
+    title: 'Get Account Balance',
+    description:
+      'Check the authenticated Cumpute account credit balance (in usdMicro), remaining free 3s Telegram trial clips, and API key spend limits before submitting paid generations. Requires CUMPUTE_API_KEY. Read-only with no side effects.',
+    annotations: {
+      title: 'Get Account Balance',
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: true,
+    },
+    inputSchema: {
+      type: 'object',
+      properties: {},
+    },
+  },
+  {
+    name: 'cumpute_generate_video',
+    title: 'Generate AI Video',
+    description:
+      'Generate an unfiltered 736p HD AI video with native synchronized audio via Cumpute (H3 Turbo Spicy, $0.04/s retail / $0.0267/s bulk; 6 free 3s clips with a Telegram API key). Supports text2va (text-to-video), ref2va (image-to-video with 1-3 character/scene references), and fl2va (first/last frame interpolation). Consumes credits or one 3s free trial clip; returns job metadata, downloadUrl, and optional local file save / immediate remote shred results. Requires CUMPUTE_API_KEY.',
+    annotations: {
+      title: 'Generate AI Video',
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: false,
+      openWorldHint: true,
+    },
+    inputSchema: {
+      type: 'object',
+      required: ['prompt'],
+      properties: {
+        prompt: {
+          type: 'string',
+          description: 'Detailed motion, scene, and native synchronized audio prompt (up to 12,000 characters).',
+        },
+        mode: {
+          type: 'string',
+          enum: ['text2va', 'ref2va', 'fl2va'],
+          default: 'text2va',
+          description:
+            'Generation mode: text2va (T2V), ref2va (I2V & 1-3 reference consistency), or fl2va (first/last-frame transition). Auto-inferred from provided images when omitted.',
+        },
+        duration: {
+          type: 'integer',
+          enum: [3, 5, 7, 10],
+          default: 3,
+          description: 'Output video length in seconds (3, 5, 7, or 10). Default is 3 (eligible for free trial clips).',
+        },
+        orientation: {
+          type: 'string',
+          enum: ['portrait', 'landscape'],
+          default: 'portrait',
+          description: 'Aspect ratio preset: portrait (736x1280) or landscape (1280x736).',
+        },
         referenceImages: {
           type: 'array',
           items: { type: 'string' },
           maxItems: 3,
-          description: 'Up to 3 local file paths, HTTPS URLs, or data:image/... URIs for ref2va.',
+          description: 'Up to 3 local file paths, HTTPS URLs, or data:image/... URIs for ref2va mode.',
         },
-        firstFrame: { type: 'string', description: 'Opening frame file path, URL, or dataUri (for fl2va).' },
-        lastFrame: { type: 'string', description: 'Optional ending frame file path, URL, or dataUri (for fl2va).' },
-        seed: { type: 'integer' },
+        firstFrame: {
+          type: 'string',
+          description: 'Opening keyframe local file path, HTTPS URL, or data:image/... URI (for fl2va mode).',
+        },
+        lastFrame: {
+          type: 'string',
+          description: 'Optional ending keyframe local file path, HTTPS URL, or data:image/... URI (for fl2va mode).',
+        },
+        seed: {
+          type: 'integer',
+          description: 'Optional deterministic integer seed for reproducible motion and framing.',
+        },
         wait: {
           type: 'boolean',
           default: true,
-          description: 'Wait and poll until completed (default true). Set false to return jobId immediately.',
+          description:
+            'When true (default), polls until completed or failed (up to 5 minutes). Set false to return jobId immediately and poll via cumpute_get_job.',
         },
         outputPath: {
           type: 'string',
-          description: 'Optional local file path to save the downloaded MP4 when wait=true.',
+          description: 'Optional local filesystem path to save the completed MP4 file when wait=true.',
         },
         shredAfterDownload: {
           type: 'boolean',
           default: false,
-          description: 'Immediately DELETE remote job copy after saving outputPath.',
+          description:
+            'When true and outputPath is set, immediately hard-shreds the remote Cumpute job copy after saving locally.',
+        },
+      },
+    },
+  },
+  {
+    name: 'cumpute_list_jobs',
+    title: 'List Video Jobs',
+    description:
+      'List recent non-shredded video jobs for the authenticated Cumpute account in reverse chronological order, with optional status filter, prompt search, and cursor pagination. Use this to recover past jobIds or check active/completed jobs. Requires CUMPUTE_API_KEY. Read-only.',
+    annotations: {
+      title: 'List Video Jobs',
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: true,
+    },
+    inputSchema: {
+      type: 'object',
+      properties: {
+        limit: {
+          type: 'integer',
+          minimum: 1,
+          maximum: 60,
+          default: 20,
+          description: 'Maximum number of jobs to return per page (1 to 60, default 20).',
+        },
+        status: {
+          type: 'string',
+          enum: ['queued', 'running', 'completed', 'failed'],
+          description: 'Optional lifecycle status filter: queued, running, completed, or failed.',
+        },
+        q: {
+          type: 'string',
+          description: 'Optional case-insensitive substring filter matched against job prompts (max 80 chars).',
+        },
+        cursor: {
+          type: 'string',
+          description: 'Opaque pagination cursor returned as nextCursor from a previous cumpute_list_jobs call.',
         },
       },
     },
   },
   {
     name: 'cumpute_get_job',
-    description: 'Check status and output URLs for a Cumpute jobId.',
+    title: 'Get Job Status',
+    description:
+      'Retrieve current lifecycle status (queued, running, completed, failed), timing, error details, and output download/preview URLs for a specific Cumpute jobId. Safe to poll repeatedly; requires CUMPUTE_API_KEY. Read-only.',
+    annotations: {
+      title: 'Get Job Status',
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: true,
+    },
     inputSchema: {
       type: 'object',
       required: ['jobId'],
       properties: {
-        jobId: { type: 'string' },
+        jobId: {
+          type: 'string',
+          description: 'Unique Cumpute job identifier (e.g., job_...) returned by cumpute_generate_video or cumpute_list_jobs.',
+        },
       },
     },
   },
   {
     name: 'cumpute_shred_job',
-    description: 'Immediately hard-shred a Cumpute job media copy and scrub metadata.',
+    title: 'Shred Job Media',
+    description:
+      'Permanently and irreversibly delete the remote video output, preview thumbnail, and prompt metadata for a Cumpute jobId. Destructive action — download the MP4 first if you need to keep a local copy. Requires CUMPUTE_API_KEY.',
+    annotations: {
+      title: 'Shred Job Media',
+      readOnlyHint: false,
+      destructiveHint: true,
+      idempotentHint: true,
+      openWorldHint: true,
+    },
     inputSchema: {
       type: 'object',
       required: ['jobId'],
       properties: {
-        jobId: { type: 'string' },
+        jobId: {
+          type: 'string',
+          description: 'Unique Cumpute job identifier (e.g., job_...) whose remote media and metadata will be permanently shredded.',
+        },
       },
     },
   },
   {
     name: 'cumpute_list_presets',
-    description: 'Browse public remixable Cumpute video presets and prompt examples.',
+    title: 'List Public Video Presets',
+    description:
+      'Browse public, approved remixable Cumpute video presets including titles, tags, durations, orientations, and example motion prompts for inspiration or prompt engineering. Read-only and requires no API key.',
+    annotations: {
+      title: 'List Public Video Presets',
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: true,
+    },
     inputSchema: {
       type: 'object',
       properties: {
-        limit: { type: 'integer', minimum: 1, maximum: 50, default: 12 },
+        limit: {
+          type: 'integer',
+          minimum: 1,
+          maximum: 50,
+          default: 12,
+          description: 'Maximum number of public video presets to return (1 to 50, default 12).',
+        },
       },
     },
   },
@@ -128,7 +274,7 @@ export function createCumputeToolExecutor(options = {}) {
   const maxPollMs = options.maxPollMs ?? 300_000;
 
   async function apiJson(method, path, body, requireKey = true) {
-    const headers = { 'user-agent': 'cumpute-mcp/1.0.0' };
+    const headers = { 'user-agent': `cumpute-mcp/${SERVER_INFO.version}` };
     if (body !== undefined) headers['content-type'] = 'application/json';
     const key = getApiKey();
     if (requireKey) {
@@ -173,7 +319,7 @@ export function createCumputeToolExecutor(options = {}) {
   async function downloadJobFile(jobId, outputPath) {
     const key = getApiKey();
     const res = await fetchImpl(`${apiBase}/v1/jobs/${encodeURIComponent(jobId)}/file`, {
-      headers: { authorization: `Bearer ${key}`, 'user-agent': 'cumpute-mcp/1.0.0' },
+      headers: { authorization: `Bearer ${key}`, 'user-agent': `cumpute-mcp/${SERVER_INFO.version}` },
     });
     if (!res.ok) {
       throw new Error(`Failed downloading job ${jobId}: HTTP ${res.status}`);
@@ -199,9 +345,23 @@ export function createCumputeToolExecutor(options = {}) {
       );
     }
 
+    if (name === 'cumpute_get_balance') {
+      return await apiJson('GET', '/v1/credits/balance');
+    }
+
     if (name === 'cumpute_list_presets') {
       const limit = Math.max(1, Math.min(50, Number(args.limit || 12)));
       return await apiJson('GET', `/v1/public/jobs?limit=${limit}`, undefined, false);
+    }
+
+    if (name === 'cumpute_list_jobs') {
+      const params = new URLSearchParams();
+      params.set('modality', 'video');
+      params.set('limit', String(Math.max(1, Math.min(60, Number(args.limit || 20)))));
+      if (args.status) params.set('status', String(args.status));
+      if (args.q) params.set('q', String(args.q).slice(0, 80));
+      if (args.cursor) params.set('cursor', String(args.cursor));
+      return await apiJson('GET', `/v1/jobs?${params.toString()}`);
     }
 
     if (name === 'cumpute_get_job') {
