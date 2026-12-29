@@ -1,0 +1,42 @@
+{
+  "name": "cumpute-mcp",
+  "version": "1.0.0",
+  "description": "Zero-dependency MCP server for Cumpute — cheap unfiltered 736p HD AI video with native synced audio ($0.04/s retail, $0.0267/s bulk; 6 free 3s clips via Telegram API key).",
+  "type": "module",
+  "bin": {
+    "cumpute-mcp": "./bin/cumpute-mcp.mjs"
+  },
+  "main": "./src/server.mjs",
+  "files": [
+    "bin/",
+    "src/",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "start": "node bin/cumpute-mcp.mjs",
+    "test": "node --test test/mcp.test.mjs"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "ai-video",
+    "video-generation",
+    "text-to-video",
+    "image-to-video",
+    "unfiltered",
+    "nsfw",
+    "cumpute",
+    "x402"
+  ],
+  "author": "cumpute-coder <support@cumpute.xyz>",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/cumpute-coder/cumpute-mcp.git"
+  },
+  "homepage": "https://cumpute.xyz/docs",
+  "engines": {
+    "node": ">=18.18.0"
+  }
+}

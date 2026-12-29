@@ -1,0 +1,25 @@
+# Smithery.ai configuration for cumpute-mcp
+# https://smithery.ai/docs/config#smitheryyaml
+startCommand:
+  type: stdio
+  configSchema:
+    type: object
+    required:
+      - cumputeApiKey
+    properties:
+      cumputeApiKey:
+        type: string
+        description: "Cumpute Bearer API key (h3_live_...). Sign in with Telegram (@CumputeXYZBot) at https://cumpute.xyz/account for 6 free 3s clips."
+      cumputeApiBase:
+        type: string
+        default: "https://cumpute.xyz"
+        description: "Optional Cumpute API base URL."
+  commandFunction: |-
+    (config) => ({
+      command: 'node',
+      args: ['bin/cumpute-mcp.mjs'],
+      env: {
+        CUMPUTE_API_KEY: config.cumputeApiKey,
+        CUMPUTE_API_BASE: config.cumputeApiBase || 'https://cumpute.xyz',
+      },
+    })
